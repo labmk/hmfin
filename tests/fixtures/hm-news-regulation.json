@@ -1,0 +1,7 @@
+{"schema": "hm-news/1", "topic": "hm://hmnews/topic/42", "kind": "regulation",
+ "headline": "Invented ministry proposes a flat reporting form",
+ "summary": "A made-up ministry circulated a draft that would replace three forms with one. Nothing here is real.",
+ "facts": ["The draft is open for comment for four weeks."], "where": "Examplestadt", "who": ["Ministry of Examples"],
+ "published": 1796900000, "language": "en", "machine_written": true,
+ "sources": [{"title": "Draft form circulated", "url": "https://news.example.org/draft-form", "feed": "Example Gazette"},
+             {"title": "What changes for households", "url": "https://example.net/households", "feed": "Example Weekly"}]}
