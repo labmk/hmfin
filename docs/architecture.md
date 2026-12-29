@@ -231,6 +231,7 @@ due more than `BILL_DAYS` ago makes no reminder.
 - `views` also serves `document` (`api/hm/documents`, filters `state` and `type`, the original as a
   `file` while it is held) and `watch` (`api/hm/watch`). Actions, under `api/hm/items`: New
   document, Change category on a booking (by the category's name), Delete on a document or a note.
+  The document title and Papers use the same statement label with the linked account or known sender.
 - `sync` carries every entity of `views`; see "The carried copy".
 - Accounts is the root page (also at `/trends`), Invest is `/portfolio`, Papers `/papers` and a tax year `/tax`. No page shows a single month; its numbers stay in
   `api/months` and `views`. Accounts takes `?r=<preset>` (relative to today), `?from=YYYY-MM&to=YYYY-MM` or `?m=YYYY-MM`
@@ -271,13 +272,18 @@ due more than `BILL_DAYS` ago makes no reminder.
 - `GET api/invest/accounts` and `PUT api/invest/accounts/<id>` are the same for Investments' chips. Both lists carry
   `since`, the first year with data, where the range picker's years start.
 - `GET api/series/value?accounts=` is Investments' chart: `balance` lines plus one per depot, its worth at each month's
-  end. `GET api/portfolio?accounts=` is the page below it: holdings, sums, years, `awards` (not yours yet) and
+  end and at the end of the selected range. Depot values use recorded quantities and the latest price
+  on or before each valuation day. A price is carried forward between observations.
+  `GET api/portfolio?accounts=` is the page below it: holdings, sums, years, `awards` (not yours yet) and
   `statements`; `GET api/portfolio/trades?accounts=` the trades.
   `GET api/portfolio/securities` lists every share, to type a price for.
 - `GET api/hm/bookings` also takes `from` and `to` (months, both included) and `accounts`,
   combined with `way` and `group`: the bookings of a Accounts bar or group, which add up to it. With
   one of these three only booked money counts; `month` keeps every status. They are not among the
   entity's declared filters, which name its fields.
+- `GET api/plan` and the Plan page project the next occurrence from the original schedule anchor
+  and the current date. Ended payments have no next occurrence. Stored dates from detection remain
+  available to the planning calculations.
 - An account chip posts its form and redraws `#charts` from the page
   that answers; without a script the form loads the page.
 - Access: the `apps` claim of HMC's token on every request; no entry is 403, no token 401. HMC's

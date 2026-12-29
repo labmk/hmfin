@@ -331,6 +331,7 @@
   "pf.shares": "Wertpapiere",
   "pf.no_value": "Kein Anlagekonto hat in diesem Zeitraum einen Wert.",
   "pf.value": "Wert",
+  "pf.value_note": "Der Depotwert basiert auf den zuletzt erfassten Kursen zum Monatsende und zum Ende des gewählten Zeitraums. Die Linie kann flach bleiben, bis ein neuerer Kurs erfasst wird.",
   "pf.cost": "Anschaffungskosten des Bestands",
   "pf.gain": "Nicht realisierter Gewinn",
   "pf.unpriced": "Ohne Kurs, daher nicht im Wert enthalten: {names}. Trage unter Transaktionen einen ein.",

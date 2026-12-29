@@ -47,6 +47,7 @@ agent, which files and reads them; the AI models never see those.
 
 A document is read one at a time. Most accept themselves; the rest wait for you.
 
+- In Papers, a statement title includes its account when known, or its sender when available.
 - A statement accepts itself when its account is known, its rows add up to the closing balance
   and, where it meets the previous statement, its opening balance follows it.
 - After a gap (statements never sent) its own balances stand: a statement's balances are the truth.
@@ -119,6 +120,7 @@ loan, Invest, or a group's payments of the month.
 
 Plan shows on top what comes in and goes out each month and what is left; quarterly and yearly
 payments count with their share. Below are the recurring payments found in the history.
+The next date is the next scheduled occurrence from today onward.
 
 1. Change an amount or cadence, or switch a payment off. You edit the plan, never the transactions.
 2. Open the options to show ended and paused payments, which are hidden at first, and to order the
@@ -157,7 +159,9 @@ says how many bookings it holds and their sum. What counts as in, out and a grou
 2. Press **Fetch exchange prices** to get the last Xetra or Frankfurt trade now. It also runs a few
    times a day. Type a price for anything not traded there.
 3. Open Invest. On top are the chips and what each account is worth over that time. A chip leaves
-   its account out of the whole page; at first all are pressed.
+   its account out of the whole page; at first all are pressed. Depot values use the latest prices
+   on record at each month-end and at the end of the range. With no newer price, a value can stay
+   flat until an updated price becomes available.
 4. Then read the shares held and those not yours yet. The rest is in folds: **Shares** with value,
    cost and exchange prices, each depot statement with its start, in, out and end, the figures per
    year, and the trades.

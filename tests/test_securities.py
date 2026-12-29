@@ -201,7 +201,8 @@ def test_investments_draws_the_depot_and_its_chip_leaves_it_out(modelled, monkey
     page = c.get("/portfolio", headers=H).text
     chip = f'>Beispiel {fake.DEPOT[-4:]}</button>'
     assert 'aria-current="page">Invest</a>' in page and chip in page and 'aria-pressed="true"' in page
-    assert "<polyline" in page and "534.82" in page.split("</figure>")[0]     # the legend: 12.155 x 44.00
+    assert "<polyline" in page and "534,82" in page.split("</figure>")[0]     # the legend: 12.155 x 44.00
+    assert "A line can stay flat until a newer price is recorded." in page
     assert "In and out" not in page
     at = [page.index(x) for x in ("<h2>Value", "<h2>Held", 'id="worth"', 'id="statements"', 'id="per-year"', 'id="trades"')]
     assert at == sorted(at) and "<h2>" not in page[at[2]:]       # below what is held there are folds only

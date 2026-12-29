@@ -331,6 +331,7 @@
   "pf.shares": "Shares",
   "pf.no_value": "No investment account has a value in this range.",
   "pf.value": "Value",
+  "pf.value_note": "Depot values use the latest prices on record at month-end and at the end of the selected range. A line can stay flat until a newer price is recorded.",
   "pf.cost": "Cost of what is held",
   "pf.gain": "Gain not yet realised",
   "pf.unpriced": "Without a price, so not in the value: {names}. Add one under Trades.",

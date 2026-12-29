@@ -215,7 +215,7 @@ def _txn_item(r, groups: set[str], labels: dict) -> dict:
 
 def _context(conn: sqlite3.Connection) -> tuple[set[str], dict]:
     groups = {g for g, _ in plugin_of(settings.value(settings.JURISDICTION)).GROUPS}
-    return groups, {a["id"]: store.account_label(a) for a in store.accounts(conn)}
+    return groups, store.account_labels(conn)
 
 
 def txn_page(conn: sqlite3.Connection, month: str | None, way: str | None, group: str | None,
@@ -286,9 +286,10 @@ def _utc(at: int) -> str:
 
 def _document_item(r, data_dir: Path, names: dict, labels: dict) -> dict:
     held = (store.files_dir(data_dir) / r["sha256"]).exists()   # store.refuse deletes a file about no money
-    return {"id": str(r["id"]), "title": store.doc_label(r), "type": r["kind"], "date": r["doc_date"] or r["period_to"],
+    account = labels.get(r["account_id"])
+    return {"id": str(r["id"]), "title": store.doc_label(r, account=account), "type": r["kind"], "date": r["doc_date"] or r["period_to"],
             "state": r["state"], "problem": r["error"], "counterparty": r["counterparty"],
-            "amount": _euro(r["amount_cents"]), "currency": r["currency"], "account": labels.get(r["account_id"]),
+            "amount": _euro(r["amount_cents"]), "currency": r["currency"], "account": account,
             "category": names.get(r["category"], r["category"]), "from": r["period_from"], "to": r["period_to"],
             "due": r["due_on"], "added": _utc(r["added_at"]),
             "file": {"path": f"api/documents/{r['id']}/file", "mime": r["mime"], "bytes": r["size"],
@@ -303,7 +304,7 @@ def _watch_item(r) -> dict:
 
 def _documents(conn: sqlite3.Connection, data_dir: Path, rows) -> list[dict]:
     names = dict(conn.execute("SELECT slug, name FROM category").fetchall())
-    _, labels = _context(conn)
+    labels = store.account_labels(conn)
     return [_document_item(r, data_dir, names, labels) for r in rows]
 
 

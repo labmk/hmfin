@@ -98,12 +98,17 @@ def named(t, prefix: str, slug: str, default: str) -> str:
         return default
 
 
-def doc_label(row, t=None) -> str:
+def doc_label(row, t=None, *, account: str | None = None) -> str:
+    if row["kind"] == "statement":
+        who = account or row["counterparty"]
+        if row["period_from"]:
+            t = t or i18n.translator("en")
+            period = t("doc.statement_period", a=day(row["period_from"]), b=day(row["period_to"]))
+            return f"{who} · {period}" if who else period
+        if who:
+            return f"{who} · {day(row['doc_date']) or row['filename']}"
     if row["counterparty"] and row["doc_date"]:
         return f"{row['counterparty']}, {day(row['doc_date'])}"
-    if row["kind"] == "statement" and row["period_from"]:
-        t = t or i18n.translator("en")
-        return t("doc.statement_period", a=day(row["period_from"]), b=day(row["period_to"]))
     return row["filename"]
 
 
@@ -183,11 +188,12 @@ DOC_WORDS = ("statement", "invoice", "contract", "payslip", "tax_notice", "broke
 
 
 def find_documents(conn: sqlite3.Connection, q: str, t=None, limit: int = 30) -> list[sqlite3.Row]:
-    """Documents, newest first, with every word of `q` in the sender, the file's name, the kind or the date."""
+    """Documents, newest first, with every word of `q` in the title, filename, sender or kind."""
     words, out = q.casefold().split(), []
+    labels = account_labels(conn)
     for d in conn.execute("SELECT * FROM document WHERE state != 'discarded' ORDER BY COALESCE(doc_date, period_to, '') DESC, id DESC"):
         kind = t("doc.kind." + d["kind"]) if t and d["kind"] in DOC_WORDS else d["kind"] or ""
-        hay = " ".join((doc_label(d, t), d["filename"], d["counterparty"] or "", kind)).casefold()
+        hay = " ".join((doc_label(d, t, account=labels.get(d["account_id"])), d["filename"], d["counterparty"] or "", kind)).casefold()
         if all(w in hay for w in words):
             out.append(d)
             if len(out) == limit:
@@ -1115,6 +1121,10 @@ def account_label(a: dict) -> str:
     iban = (a.get("iban") or "").replace(" ", "")
     number = (iban[12:].lstrip("0") if iban[:2] == "DE" and len(iban) == 22 else iban[-8:]) if iban else own_number(a)
     return " ".join(x for x in (bank, number or (bank and plan_name(a))) if x) or a.get("name") or ""
+
+
+def account_labels(conn: sqlite3.Connection) -> dict[int, str]:
+    return {row["id"]: account_label(dict(row)) for row in conn.execute("SELECT * FROM fin_account")}
 
 
 def account_short(a: dict) -> str:

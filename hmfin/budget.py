@@ -163,15 +163,29 @@ def recompute(conn) -> None:
                 conn.execute("DELETE FROM recurring WHERE id = ?", (old["id"],))
 
 
-def plan_json(r) -> dict:
+def plan_json(r, on: dt.date | None = None) -> dict:
+    next_on = None
+    if not r["ended_on"]:
+        on = on or today()
+        anchor = dt.date.fromisoformat(r["last_on"])
+        step = STEP[r["cadence"]]
+        # A manually scheduled first payment can still be due. A detected payment has already booked.
+        first_step = 0 if r["first_on"] == r["last_on"] else 1
+        months = (on.year - anchor.year) * 12 + on.month - anchor.month
+        offset = max(first_step, months // step) * step
+        due_on = add_months(anchor, offset)
+        if due_on < on:
+            due_on = add_months(anchor, offset + step)
+        next_on = due_on.isoformat()
     return {"id": r["id"], "account": r["account_id"], "counterparty": r["counterparty"], "key": r["key"],
             "group": r["grp"], "cadence": r["cadence"], "amount": r["amount_cents"], "first_on": r["first_on"],
-            "last_on": r["last_on"], "next_on": r["next_on"], "ended_on": r["ended_on"], "active": bool(r["active"]),
+            "last_on": r["last_on"], "next_on": next_on, "ended_on": r["ended_on"], "active": bool(r["active"]),
             "edited": bool(r["edited"])}
 
 
 def plan(conn) -> list[dict]:
-    return [plan_json(r) for r in conn.execute("SELECT * FROM recurring ORDER BY grp, counterparty, id")]
+    on = today()
+    return [plan_json(r, on) for r in conn.execute("SELECT * FROM recurring ORDER BY grp, counterparty, id")]
 
 
 def occurrences(r, start: dt.date, end: dt.date) -> list[dt.date]:

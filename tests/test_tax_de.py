@@ -95,7 +95,7 @@ def test_csv_page_series_and_refusals(modelled):
     assert "haushaltsnah,Anlage Haushaltsnahe Aufwendungen,2026-11-25,Handwerker Beispiel GmbH,,-89.00,hm://hmfin/document/13" in r.text
 
     page = c.get("/tax?y=2026", headers=H).text
-    assert "Tax return 2026" in page and "2,016.00" in page and 'href="/documents/13"' in page and "Kinderhilfswerk" in page
+    assert "Tax return 2026" in page and "2.016,00" in page and 'href="/documents/13"' in page and "Kinderhilfswerk" in page
     assert not re.search(r"<style|\sstyle\s*=", page, re.I)
     post = lambda **f: c.post("/tax/items", headers=H, data=f, follow_redirects=False)  # noqa: E731
     cid = c.get("/api/tax/2026", headers=H).json()["candidates"][0]["id"]

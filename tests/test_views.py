@@ -77,3 +77,25 @@ def test_a_booking_refused_as_the_contract_says(client):
     assert client.get("/api/hm/bookings?group=pets", headers=H).status_code == 400
     assert client.get("/api/hm/bookings?after=999", headers=H).status_code == 400
     assert client.get("/api/hm/bookings/999", headers=H).status_code == 404
+
+
+def test_same_period_statements_show_their_accounts_on_papers_and_in_views(client):
+    c = client
+    c.conn.executemany("INSERT INTO fin_account (id, name, kind, institution, created_at) VALUES (?, ?, 'bank', ?, 0)",
+                       [(1, 'First Fixture', 'Test Bank'), (2, 'Second Fixture', 'Example Bank')])
+    c.conn.executemany("""INSERT INTO document
+        (id, sha256, filename, mime, size, state, kind, batch, added_by, via, added_at, updated_at,
+         account_id, counterparty, period_from, period_to)
+        VALUES (?, ?, 'statement.pdf', 'application/pdf', 1, 'accepted', 'statement', 1, 'anna',
+                'ui', 0, 0, ?, ?, '2026-03-01', '2026-03-31')""",
+                       [(1, 'one', 1, None), (2, 'two', 2, None), (3, 'three', None, 'Sender Bank')])
+    views_doc = c.get("/api/hm/views", headers=H).json()
+    entity = next(entity for entity in views_doc["entities"] if entity["kind"] == "document")
+    assert next(f for f in entity["fields"] if f["role"] == "title")["key"] == "title"
+    items = c.get("/" + entity["list"]["path"] + "?type=statement", headers=H).json()["items"]
+    page = c.get("/papers?kind=statement", headers=H).text
+    by_id = {"1": "Test Bank", "2": "Example Bank", "3": "Sender Bank"}
+    assert len(items) == len(by_id)
+    for item in items:
+        bank = by_id[item["id"]]
+        assert item["title"].startswith(f"{bank} · Statement ") and item["title"] in page
