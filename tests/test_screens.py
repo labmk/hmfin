@@ -256,6 +256,25 @@ def test_a_person_edits_the_plan_from_its_page(year):
     assert next(p for p in c.get("/api/plan", headers=H).json()["plan"] if p["id"] == rent["id"])["amount"] == -90050
 
 
+def test_plan_projects_the_next_date_without_shifting_the_month_end(client, monkeypatch):
+    c = client
+    c.conn.execute("INSERT INTO fin_account (id, name, kind, created_at) VALUES (1, 'Fixture account', 'bank', 0)")
+    c.conn.execute("""INSERT INTO recurring
+        (id, account_id, key, sign, counterparty, grp, amount_cents, cadence, first_on, last_on, next_on, created_at)
+        VALUES (1, 1, 'active', -1, 'Fixture payment', 'housing', -662466, 'monthly',
+                '2025-03-31', '2026-01-31', '2026-02-28', 0),
+               (2, 1, 'ended', -1, 'Ended payment', 'housing', -100, 'monthly',
+                '2025-03-31', '2026-01-31', '2026-02-28', 0)""")
+    c.conn.execute("UPDATE recurring SET ended_on = '2026-02-28' WHERE id = 2")
+    monkeypatch.setattr(budget, "today", lambda: dt.date(2026, 3, 10))
+    plans = {p["id"]: p for p in c.get("/api/plan", headers=H).json()["plan"]}
+    assert plans[1]["next_on"] == "2026-03-31" and plans[2]["next_on"] is None
+    page = c.get("/plan?all=1", headers=H).text
+    assert "31.03.2026" in page and "28.02.2026" not in page and "−6.624,66\u00a0€" in page
+    updated = c.put("/api/plan/1", headers=H, json={"amount": "12.34"})
+    assert updated.status_code == 200 and updated.json()["next_on"] == "2026-03-31"
+
+
 def test_search_shows_bookings_and_a_category_change_makes_a_rule(year):
     c = year
     page = c.get("/search?q=Backerei", headers=H).text

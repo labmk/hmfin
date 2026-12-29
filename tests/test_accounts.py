@@ -137,7 +137,7 @@ def test_a_bar_on_trends_opens_search_with_what_it_stands_for(client):
     assert 'href="/search?from=2026-01&amp;to=2026-03&amp;way=out&amp;group=living&amp;acct=1%2C4"' in page
 
     found = client.get("/search?from=2026-02&to=2026-02&way=out&acct=1,4", headers=H).text
-    assert found.count('<li id="t') == 8 and "8 bookings, together \u2212200.00" in found
+    assert found.count('<li id="t') == 8 and "8 bookings, together \u2212200,00" in found
     # each filter is a chip, and its × keeps the others
     assert 'href="/search?from=2026-02&amp;to=2026-02&amp;acct=1%2C4"' in found
     assert client.get("/search?from=2026-02&to=2026-02&acct=1", headers=H).text.count('<li id="t') == 9

@@ -129,7 +129,7 @@ def test_the_portfolio_page_and_its_forms(modelled, monkeypatch):
     up(c, fake.broker(), "depot.pdf")
     drain(c)
     page = c.get("/portfolio", headers=H).text
-    assert "Welt Aktien Fonds" in page and "1,129.50" in page and "125.50 €" in page and "depot statement" in page
+    assert "Welt Aktien Fonds" in page and "1.129,50" in page and "125,50\u00a0€" in page and "depot statement" in page
     assert "<th scope=\"row\">2026</th>" in page and 'href="/documents/1"' in page
     assert not re.search(r"<style|\sstyle\s*=", page, re.I)
     post = lambda path, **f: c.post(path, headers=H, data=f, follow_redirects=False)  # noqa: E731

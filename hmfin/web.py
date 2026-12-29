@@ -111,13 +111,16 @@ def when(ts: int | None) -> str:
     return dt.datetime.fromtimestamp(ts).strftime("%d.%m.%Y %H:%M") if ts else ""
 
 
+def whole_euros(cents: int, plus: bool = False) -> str:
+    sign = "\u2212" if cents < 0 else ("+" if plus and cents > 0 else "")
+    return sign + f"{abs(cents) // 100:,}".replace(",", ".")
+
+
 def eur(cents: int | None, plus: bool = False, sym: bool = True) -> str:
-    """A figure for reading: thousands apart, two places, a real minus sign; `sym` False leaves the
-    euro sign off, for the three big figures of the month where the width is short."""
+    """Read amounts with European separators and two decimal places."""
     if cents is None:
         return ""
-    sign = "\u2212" if cents < 0 else ("+" if plus and cents > 0 else "")
-    return f"{sign}{abs(cents) // 100:,}.{abs(cents) % 100:02d}" + ("\u00a0\u20ac" if sym else "")
+    return f"{whole_euros(cents, plus)},{abs(cents) % 100:02d}" + ("\u00a0\u20ac" if sym else "")
 
 
 def amount(a: str | None) -> str:
@@ -374,7 +377,7 @@ def drill_of(params) -> dict:
 
 
 def _amount_word(t, i: int) -> str:
-    return t("sr.any") if i == len(AMOUNT_STOPS) - 1 else eur(AMOUNT_STOPS[i] * 100, sym=False).split(".")[0] + " €"
+    return t("sr.any") if i == len(AMOUNT_STOPS) - 1 else whole_euros(AMOUNT_STOPS[i] * 100) + " €"
 
 
 def drill_href(base: str, **f) -> str:
@@ -552,7 +555,7 @@ def flow_chart(t, cash: dict, top: int = 0, drill=None) -> str:
     out = []
     for tick in _ticks(0, top):
         out.append(f'<line class="grid" x1="{L}" x2="{W}" y1="{y(tick):.1f}" y2="{y(tick):.1f}"/>'
-                   f'<text class="ax" x="{L - 6}" y="{y(tick) + 4:.1f}" text-anchor="end">{e(eur(tick, sym=False).split(".")[0])}</text>')
+                   f'<text class="ax" x="{L - 6}" y="{y(tick) + 4:.1f}" text-anchor="end">{e(whole_euros(tick))}</text>')
     for i, one in enumerate(bars):
         x = L + i * slot + slot * 0.12
         for j, (v, cls, way) in enumerate(((ins[i], "t-3", "in"), (outs[i], "t-0", "out"))):
@@ -597,7 +600,7 @@ def balance_chart(t, bal: dict, names: dict, empty: str = "", what: str = "") ->
     out = []
     for tick in _ticks(lo, hi):
         out.append(f'<line class="grid{" zero" if tick == 0 else ""}" x1="{L}" x2="{W}" y1="{y(tick):.1f}" y2="{y(tick):.1f}"/>'
-                   f'<text class="ax" x="{L - 6}" y="{y(tick) + 4:.1f}" text-anchor="end">{e(eur(tick, sym=False).split(".")[0])}</text>')
+                   f'<text class="ax" x="{L - 6}" y="{y(tick) + 4:.1f}" text-anchor="end">{e(whole_euros(tick))}</text>')
     marks = month_marks(t, series.months(bal["from"], bal["to"]))
     if (d1 - d0).days > 366:   # a rule at each labelled year
         out += [f'<line class="grid" x1="{x(ym + "-01"):.1f}" x2="{x(ym + "-01"):.1f}" y1="20" y2="{H - B}"/>'
@@ -678,8 +681,8 @@ def fetch_note(t, r: dict) -> str:
 def price_text(t, p: int | None) -> str:
     if p is None:
         return t("price.none")
-    s = f"{p // 10000:,}.{p % 10000:04d}".rstrip("0")
-    return s + "0" * max(0, 2 - len(s.split(".")[1])) + " €"
+    fraction = f"{p % 10000:04d}".rstrip("0").ljust(2, "0")
+    return f"{whole_euros(p // 100)},{fraction}\u00a0€"
 
 
 def holding_list(t, hs: list[dict]) -> str:
@@ -832,12 +835,12 @@ def kind_name(t, kind: str, fallback: str) -> str:
     return t("doc.kind." + kind) if kind in KINDS else fallback
 
 
-def doc_row(t, base: str, d) -> str:
+def doc_row(t, base: str, d, accounts: dict[int, str]) -> str:
     sub = " · ".join(x for x in (kind_name(t, d["kind"], t("doc.kind.other")), doc_state(t, d)) if x)
     # a label with a date in it (a statement's period, a sender and its date) needs none beside it
     shown = "" if d["doc_date"] or d["period_from"] else when(d["added_at"])[:10]
     return (f'<li><a class="row-link" href="{e(base)}/documents/{d["id"]}"><span class="line">'
-            f'<span class="t">{e(store.doc_label(d, t))}</span><span class="num d">{e(shown)}</span></span>'
+            f'<span class="t">{e(store.doc_label(d, t, account=accounts.get(d["account_id"])))}</span><span class="num d">{e(shown)}</span></span>'
             f'<span class="line sub"><span>{e(sub)}</span></span></a></li>')
 
 
@@ -907,8 +910,9 @@ def routes(r: APIRouter, base: str, person, take) -> None:
         for d in docs[after:after + PAPERS]:
             groups.setdefault((d["counterparty"] or t("doc.no_sender")) if order else month_name(t, on(d)[:7]), []).append(d)
         look = needs(t, conn, budget.today()) if not kind and not after else []
+        accounts = store.account_labels(conn)
         body = (group(t("home.needs_n", n=len(look)), f'<ul class="look">{"".join(look)}</ul>') if look else "") + "".join(
-            group(name, f'<ul class="list quiet-list">{"".join(doc_row(t, b, d) for d in some)}</ul>') for name, some in groups.items())
+            group(name, f'<ul class="list quiet-list">{"".join(doc_row(t, b, d, accounts) for d in some)}</ul>') for name, some in groups.items())
         if len(docs) > after + PAPERS:
             body += f'<p><a class="btn" href="{e(href(after=after + PAPERS))}">{t("doc.older")}</a></p>'
         k = bars(t)
@@ -974,7 +978,7 @@ def routes(r: APIRouter, base: str, person, take) -> None:
         data = p["data"] if p else None
         checks = d["checks"]
         failed = [c for c in checks or [] if not c["ok"]]
-        label = store.doc_label(raw, t)
+        label = store.doc_label(raw, t, account=store.account_labels(conn).get(raw["account_id"]))
         # the failure text is stored with the document, as it was written: English
         state = doc_state(t, d) + (f": {d['error']}" if d["state"] == "failed" and d["error"] else "")
         chk = lambda c: store.named(t, "chk", c["name"], c["name"])  # noqa: E731
@@ -1143,7 +1147,7 @@ def routes(r: APIRouter, base: str, person, take) -> None:
                 f'<details class="edit"><summary>{t("plan.edit")}</summary>'
                 f'<form method="post" action="{e(b)}/plan/{x["id"]}">'
                 f'<div class="field"><label for="a{x["id"]}">{t("plan.amount")}</label>'
-                f'<input id="a{x["id"]}" name="amount" inputmode="decimal" value="{abs(x["amount"]) // 100}.{abs(x["amount"]) % 100:02d}" required></div>'
+                f'<input id="a{x["id"]}" name="amount" inputmode="decimal" value="{abs(x["amount"]) // 100},{abs(x["amount"]) % 100:02d}" required></div>'
                 f'<div class="field"><label for="c{x["id"]}">{t("plan.how_often")}</label><select id="c{x["id"]}" name="cadence">{cad}</select></div>'
                 f'<div class="field"><label for="o{x["id"]}">{t("plan.in_plan")}</label><select id="o{x["id"]}" name="active">{on}</select></div>'
                 f'<button class="btn">{t("plan.save")}</button></form></details></li>')
@@ -1349,8 +1353,10 @@ def routes(r: APIRouter, base: str, person, take) -> None:
                       f'<th>{t("pf.tax_w")}</th></tr></thead><tbody>{yrs}</tbody></table>' if yrs else f'<p class="faint">{t("pf.no_trade")}</p>')
         mine = [a for a in accts if store.is_investment(a)]
         trades_fold = fold("trades", t("pf.trades"), len(ts), (f'<ul class="list plan">{trows}</ul>' if trows else "") + trade_form + price_form)
+        valuation = (f'<p class="faint">{t("pf.value_note")}</p>'
+                     if any(a["kind"] == "depot" and a["id"] in shown for a in mine) else "")
         body = (f'{account_chips(t, b, mine, shown, request.url.query, short, "portfolio")}<div id="charts">'
-                f'<section><h2>{t("pf.value")}</h2>{balance_chart(t, bal, short, t("pf.no_value"), t("pf.value"))}{unpriced}</section>'
+                f'<section><h2>{t("pf.value")}</h2>{balance_chart(t, bal, short, t("pf.no_value"), t("pf.value"))}{valuation}{unpriced}</section>'
                 f'<section><h2>{t("pf.held")}</h2>{holding_list(t, p["holdings"])}</section>{promised}'
                 + fold("worth", t("pf.shares"), e(eur(p["value_cents"])), f'<dl class="attrs">{dl}</dl><p class="faint">{t("pf.intro")}</p>{fetch}')
                 + (fold("statements", t("pf.statements"), len(stated), f'<ul class="list plan">{srows}</ul>',
@@ -1634,7 +1640,8 @@ def routes(r: APIRouter, base: str, person, take) -> None:
             body += group(t("sr.payments", n=len(found)) if len(found) < OUT_LIMIT else t("sr.newest", n=OUT_LIMIT),
                           f'{total}<ul class="list">{"".join(rows)}</ul>')
         if papers:
-            body += group(t("sr.papers", n=len(papers)), f'<ul class="list quiet-list">{"".join(doc_row(t, b, d) for d in papers)}</ul>')
+            accounts = store.account_labels(conn)
+            body += group(t("sr.papers", n=len(papers)), f'<ul class="list quiet-list">{"".join(doc_row(t, b, d, accounts) for d in papers)}</ul>')
         if not rows and not papers:
             body += f'<p class="empty">{t("sr.no_match" if q or bounds or drill else "sr.none")}</p>'
         find = bars(t).find(f"{b}/search", t("sr.placeholder"), q=q, close=f"{b}/", hidden=list(search_fields("", least, most, drill).items()), open_=True)
@@ -1653,14 +1660,16 @@ def routes(r: APIRouter, base: str, person, take) -> None:
         facts = [(t("fact.date"), e(day(x["booking_date"]))),
                  (t("fact.account"), e(store.short_names(store.accounts(conn)).get(x["account_id"], ""))),
                  (t("sr.purpose"), e(x["purpose"]) if x["counterparty"] else ""), (t("sr.reference"), e(x["reference"]))]
-        papers = [d for d in conn.execute("SELECT * FROM document WHERE txn_id = ? AND state != 'discarded'", (tid,))]
+        papers = conn.execute("SELECT * FROM document WHERE txn_id = ? AND state != 'discarded'", (tid,)).fetchall()
+        accounts = store.account_labels(conn) if papers else {}
+        document_rows = "".join(doc_row(t, b, d, accounts) for d in papers)
         body = (f'<p class="big-sum">{num(x["amount_cents"])}</p><dl class="attrs">{"".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in facts if v)}</dl>'
                 f'<form class="cat" method="post" action="{e(b)}/transactions/{tid}/category">'
                 + "".join(f'<input type="hidden" name="{k}" value="{e(v)}">' for k, v in kept.items())
                 + f'<div class="field"><label for="cat">{t("fact.category")}</label><select id="cat" name="category" class="autosubmit" '
                 f'aria-label="{e(t("sr.cat_of", who=who))}">{category_options(t, conn, x["category"])}</select></div>'
                 f'<button class="btn nojs">{t("sr.set")}</button></form><p class="faint">{t("sr.note")}</p>'
-                + (group(t("nav.papers"), f'<ul class="list quiet-list">{"".join(doc_row(t, b, d) for d in papers)}</ul>') if papers else ""))
+                + (group(t("nav.papers"), f'<ul class="list quiet-list">{document_rows}</ul>') if document_rows else ""))
         return page(t, b, who, "search", body, who=sub, back=f"search?{urlencode(kept)}#t{tid}", context=t("sr.booking"))
 
     @r.post("/transactions/{tid}/category")

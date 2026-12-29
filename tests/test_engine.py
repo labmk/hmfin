@@ -240,8 +240,9 @@ def test_a_person_edits_the_plan_and_recomputation_keeps_it(modelled):
     assert all(u["counterparty"] != "Vermieter Muster" for u in m["unbooked"])
 
 
-def test_detection_rules(client):
+def test_detection_rules(client, monkeypatch):
     """Gaps and amounts decide: a missed month ends a stretch, a swing in amount is no plan."""
+    monkeypatch.setattr(budget, "today", lambda: dt.date(2026, 7, 10))
     conn, now = client.conn, 0
     conn.execute("INSERT INTO fin_account (name, created_at) VALUES ('Konto', 0)")
 
@@ -379,8 +380,9 @@ def test_everything_else_has_no_plan_to_exceed(modelled, monkeypatch):
     assert "deviation:2026-07:taxes" in items and "deviation:2026-07:other" not in items
 
 
-def test_a_payment_that_stopped_ends_and_leaves_the_plan(modelled):
+def test_a_payment_that_stopped_ends_and_leaves_the_plan(modelled, monkeypatch):
     c = modelled
+    monkeypatch.setattr(budget, "today", lambda: dt.date(2026, 7, 10))
     feed(c, range(1, 7))
     for m in (1, 2, 3):
         _book(c, f"2026-{m:02d}-05", -2000, "Verein")
@@ -389,10 +391,12 @@ def test_a_payment_that_stopped_ends_and_leaves_the_plan(modelled):
     _book(c, "2026-06-20", -3000, "Kurs")   # after a gap, as when a statement is missing
     budget.recompute(c.conn)
     row = lambda who: next(p for p in budget.plan(c.conn) if p["counterparty"] == who)  # noqa: E731
-    assert row("Verein")["ended_on"] == "2026-04-05" and row("Kurs")["ended_on"] is None
+    ended = row("Verein")
+    assert ended["ended_on"] == "2026-04-05" and ended["next_on"] is None and row("Kurs")["ended_on"] is None
     out = lambda ym: next(g for g in budget.month(c.conn, ym, "de", dt.date(2026, 7, 10))["groups"] if g["group"] == "other")["planned"]["out"]  # noqa: E731
     assert (out("2026-03"), out("2026-05")) == (5000, 3000)   # its own months keep it
-    assert "2026" in c.get("/plan", headers=H).text
+    page = c.get("/plan", headers=H).text
+    assert "Kurs" in page and "Verein" not in page
 
 
 def test_a_purchase_through_paypal_does_not_decide_the_next(modelled):

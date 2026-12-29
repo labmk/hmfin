@@ -109,7 +109,7 @@
   var NS = 'http://www.w3.org/2000/svg';
   function euro(c) {
     var a = Math.abs(c);
-    return (c < 0 ? '\u2212' : '') + String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+$)/g, ',') + '.' +
+    return (c < 0 ? '\u2212' : '') + String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+$)/g, '.') + ',' +
       String(a % 100).padStart(2, '0') + '\u00a0\u20ac';
   }
   function mark(svg, name, cls, attrs) {

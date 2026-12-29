@@ -2,6 +2,11 @@
 
 One section per release, newest first; majors 1 and 0 are in the `the archive` repo.
 
+## Finance amounts, dates and statements (2.39.9)
+
+- Web amounts use European separators. Plan shows the next scheduled date, and statement titles name the linked account when known.
+- Invest explains how recorded prices determine the shape of the value chart.
+
 ## What others can do (2.39.8)
 
 - `CONTRIBUTING.md` says what anyone can do with the project and how a change gets in.

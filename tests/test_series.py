@@ -85,9 +85,9 @@ def test_the_route_and_the_trends_page(client, monkeypatch):
     html = client.get("/trends", headers=H).text
     assert 'aria-current="page">Accounts</a>' in html
     assert html.count('<figure class="chart">') == 2 and 'aria-label="Balance per account: Giro' in html
-    assert '>3,000.00\u00a0\u20ac</a></td>' in html                              # January in, in Figures
+    assert '>3.000,00\u00a0\u20ac</a></td>' in html                              # January in, in Figures
     assert '/search?from=2026-01&amp;to=2026-01&amp;way=in&amp;acct=' in html      # and it leads to its bookings
-    assert '>3,000</text>' in html or '>2,000</text>' in html                       # an axis label keeps its thousands
+    assert '>3.000</text>' in html or '>2.000</text>' in html                       # an axis label keeps its thousands
     assert not re.search(r"<style|\sstyle\s*=", html, re.I)
 
 
