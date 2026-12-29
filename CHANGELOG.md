@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 1 and 0 are in the `the archive` repo.
 
+## Invented accounts in the README (2.40.0)
+
+- The README uses fictional accounts and transactions. The English search prompt fits its field.
+
 ## Finance amounts, dates and statements (2.39.9)
 
 - Web amounts use European separators. Plan shows the next scheduled date, and statement titles name the linked account when known.
