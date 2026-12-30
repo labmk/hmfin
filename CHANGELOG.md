@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 1 and 0 are in the `the archive` repo.
 
+## Documentation (2.40.1)
+
+- Check how statement validation, manual review and tax preparation work.
+
 ## Invented accounts in the README (2.40.0)
 
 - The README uses fictional accounts and transactions. The English search prompt fits its field.

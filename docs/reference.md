@@ -9,7 +9,7 @@ Words and rules of the app, for looking up. The steps are in [user.md](user.md) 
 |---|---|
 | Document | A file you sent: a statement, an invoice, a contract, a payslip, a broker paper |
 | Reading | What the app or a model took from a document: rows, dates, amounts |
-| Accepts itself | The checks pass and nobody has to look |
+| Automatic import | HMFin validates the document without requiring manual review |
 | Needs a look | A reading failed a check, or something is far over plan; it stands on top of Papers |
 | Statement | A bank's list of one account's bookings, with an opening and a closing balance |
 | Booking | One payment on an account |
@@ -18,7 +18,7 @@ Words and rules of the app, for looking up. The steps are in [user.md](user.md) 
 | Read by | The models, or the agent, that read a document, in order |
 | Watch | News notes HMC routes to the app |
 
-## When a document accepts itself
+## Automatic import criteria
 
 - A statement: its account is known, its rows add up to the closing balance and, where it meets or
   overlaps the previous statement, its opening balance follows it.
@@ -26,7 +26,7 @@ Words and rules of the app, for looking up. The steps are in [user.md](user.md) 
 - A payslip: it has a date and its net pay.
 - An invoice read as money coming in always waits for a person.
 
-## When a reading is read again
+## When HMFin retries extraction
 
 A reading whose numbers cannot be right (the rows do not add up to the closing balance, the IBAN is
 misread, a date or an amount is missing) is read again by the next model HMC has for the purpose.
