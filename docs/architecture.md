@@ -3,7 +3,7 @@
 ## Context
 
 - **HMC** installs and runs it, issues the sign-in token, holds its settings and model purposes,
-  delivers documents through `ingest`, backs it up and shows its badge. HMArchivist's statements
+  delivers documents through `ingest`, backs it up and shows its badge. Statements from HMArchive
   arrive through HMC's routing as ordinary ingests.
 - **Ollama** or **OpenAI** through HMC's purposes: `text.extract` for PDFs with a text layer,
   `vision.extract` for scans and pictures.
@@ -112,8 +112,7 @@
    Checks: known account (an IBAN failing its check digits fails this), opening plus rows equals closing, and the opening equals the previous
    statement's balance on that day when the two meet or overlap. After a gap nothing is compared:
    a statement's balances are the truth, and `series.balance` sets the line from each one, the
-   uncovered days returned as `gaps` and drawn dotted. Open proposals are checked again at start. Passed, the proposal accepts itself as `auto`; failed, it stays proposed and is a
-   badge item. A CSV without balances is accepted only when it continues the previous balance.
+   uncovered days returned as `gaps` and drawn dotted. Open proposals are checked again at start. HMFin marks passing proposals as `auto` and counts failed proposals in the badge. A CSV without balances is accepted only when it continues the previous balance.
 3. The model's category is a guess, never asked about; a correction becomes a counterparty rule.
    Tax tags are collected once a year, not at accept.
 4. Accepted by hand: one proposal or a whole upload batch.

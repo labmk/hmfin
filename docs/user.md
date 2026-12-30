@@ -1,22 +1,14 @@
 # Using HMFin
 
-This guide is for everyday tasks. Settings only an administrator changes are in
-[admin.md](admin.md). Words of the app (group, proposal, needs a look) are in
-[reference.md](reference.md).
+## Check your finances
 
-## Find your way around
+Open **Accounts** for balances and spending by category, **Invest** for holdings and gains,
+or **Plan** for a monthly forecast. **Papers** lists documents that need review first,
+followed by your records by month. Select a tax year there to prepare your figures.
 
-The app has four sections:
-
-- **Accounts**: balances, money in and out, and out per group.
-- **Invest**: the value of the depots, the shares held, trades and gains.
-- **Plan**: what comes and goes each month, recurring payments and loans.
-- **Papers**: what needs a look, then every document by month. A tax year is a view of it.
-
-The line under the name says which months the figures are for. **Tools** holds what you add: a
-document, a payment, a loan, a trade; and what is missing. The account menu is at the top right:
-Account (HMC's account page), About (version and how to use the app), Reload and Sign out. Settings
-are HMC's, under Apps, hmfin.
+Use **Tools** to add documents, payments, loans or trades and check for missing statements.
+The account menu at the top right includes **Account**, **About**, **Reload** and **Sign out**.
+See [administration](admin.md) for HMC settings and the [reference](reference.md) for terms and limits.
 
 ## Choose the months to look at
 
@@ -29,41 +21,38 @@ A finger drawn sideways over the name steps to the months before or after. At fi
 the last twelve months. A preset moves with the calendar when you bookmark it; a From/To range
 stays put.
 
-## Send a document in
+## Upload a statement or document
 
-1. Use one of these: HMC's upload page, the phone's share sheet (Send to HMFin), the HMC app's
-   Scan for HMFin, or **Upload a document** (first in Tools on Accounts, Invest and Plan, and the
-   plus on Papers).
-2. Send a PDF, JPEG or PNG up to 50 MB, a bank's export (CAMT.053, MT940, CSV), or plain text, such
-   as a payment schedule selected on the phone and shared to HMC.
-3. Wait. The document is read in the background. While documents are read, a bar under the toolbar
-   shows how many of the batch are done.
+1. Open **Tools** in **Accounts**, **Invest** or **Plan** and select **Upload a document**.
+   In **Papers**, use the plus button.
+2. Select a PDF, JPEG or PNG up to 50 MB, a bank export (CAMT.053, MT940 or CSV) or plain text.
+3. Check the progress bar below the toolbar. Open **Papers** to review the results.
 
-Twelve monthly statements are twelve uploads. The same file twice is one document. A statement the
-archive app filed can reach HMFin through HMC's routing. Files can also be given straight to an
-agent, which files and reads them; the AI models never see those.
+Upload each monthly statement separately. HMFin ignores duplicate files. You can also use HMC
+uploads, **Send to HMFin** or **Scan for HMFin** on your phone, or route files from HMArchive.
+An agent can file and read documents directly without sending them to AI models.
 
-## See what happened to a document
+## How statement validation works
 
-A document is read one at a time. Most accept themselves; the rest wait for you.
+HMFin automatically imports a statement when the following checks pass.
 
-- In Papers, a statement title includes its account when known, or its sender when available.
-- A statement accepts itself when its account is known, its rows add up to the closing balance
-  and, where it meets the previous statement, its opening balance follows it.
-- After a gap (statements never sent) its own balances stand: a statement's balances are the truth.
-- An invoice or contract accepts itself with a date and an amount. An invoice read as money coming
-  in waits for you, so one you wrote yourself is accepted by hand.
-- A payslip accepts itself with a date and its net pay. Its page shows gross pay, income tax and
-  social insurance, and the salary credit it belongs to once that statement is in.
-- A document about no money (a passport, an ID card, a residence permit, a school letter) is
-  discarded as soon as it is read, and its file is deleted. Sent again, it is not read again.
-- Without a model, documents are stored and their readings are filled in by hand.
+- HMFin recognises the account.
+- The opening balance plus the transactions equals the closing balance.
+- For consecutive or overlapping statements, the opening balance matches the previous record on that date.
 
-More on what the readings and checks mean is in [reference.md](reference.md).
+After a gap, HMFin checks the statement’s own balances. A CSV without balances must continue
+from a previous balance. **Papers** shows the account or sender and lists failed checks for review.
 
-## Deal with a document that waits
+## Check other documents
 
-1. Open **Papers**. What needs a look stands on top; HMC's tile counts what is waiting.
+- Invoices and contracts need a date and amount. Review invoices classified as incoming payments manually.
+- Payslips need a date and net pay. You can check gross pay, taxes and social insurance and see the matching salary deposit after importing the statement.
+- HMFin deletes unrelated files such as passports and school letters and skips them if uploaded again.
+- Without a configured model, HMFin stores documents for manual entry.
+
+## Review a failed import
+
+1. Open **Papers**. Documents awaiting review appear first. The HMC tile shows the count.
 2. Open the document. Its page shows the first page and the failed check; **Open the file**
    shows all of it.
 3. Choose **Accept anyway** as it stands, edit and accept, **Read again** after the model or its
@@ -116,7 +105,7 @@ opening balance of the next. An administrator sets how many days are allowed and
 closed ([admin.md](admin.md)). A row under **Needs a look** opens what it is about: a document, a
 loan, Invest, or a group's payments of the month.
 
-## Work with the plan
+## Compare the budget forecast with actual spending
 
 Plan shows on top what comes in and goes out each month and what is left; quarterly and yearly
 payments count with their share. Below are the recurring payments found in the history.
@@ -154,21 +143,20 @@ says how many bookings it holds and their sum. What counts as in, out and a grou
 
 ## Work with investments
 
-1. Send broker documents: trade confirmations, dividend notices, depot statements. They are read
-   into trades and holdings.
-2. Press **Fetch exchange prices** to get the last Xetra or Frankfurt trade now. It also runs a few
-   times a day. Type a price for anything not traded there.
-3. Open Invest. On top are the chips and what each account is worth over that time. A chip leaves
-   its account out of the whole page; at first all are pressed. Depot values use the latest prices
-   on record at each month-end and at the end of the range. With no newer price, a value can stay
-   flat until an updated price becomes available.
-4. Then read the shares held and those not yours yet. The rest is in folds: **Shares** with value,
-   cost and exchange prices, each depot statement with its start, in, out and end, the figures per
-   year, and the trades.
+1. Upload trade confirmations, dividend notices and portfolio statements. HMFin extracts trades and holdings.
+2. Select **Fetch exchange prices** for the latest Xetra or Frankfurt trades. HMFin also updates
+   prices several times a day. Enter prices manually for securities traded elsewhere.
+3. Open **Invest**. All investment accounts are selected by default, including savings and
+   company pensions. Select an account at the top to exclude it from the page.
+4. Review holdings and unvested shares. Expand **Shares** for costs and prices, or open a
+   statement to compare its opening value, deposits, withdrawals and closing value.
 
-Figures per year are average cost, realised gains, dividends, interest and tax withheld, and the
-value at the latest price. A depot statement the trades do not explain needs a look. The accounts
-set as investment are depots, savings and company pensions alike.
+HMFin uses the latest available price at each month-end and at the end of the selected period.
+The chart can stay flat until a new price arrives. Review any statement that doesn’t reconcile
+with your trades.
+
+Annual figures include average cost, realised gains, dividends, interest, tax withheld and
+the value of your holdings at the latest price.
 
 ## Add an employee share plan
 

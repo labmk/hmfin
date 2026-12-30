@@ -33,7 +33,7 @@ and reads it; no setting changes and no AI call is made. For files uploaded to t
 4. Set the setting back when the list is empty: whatever still waits then goes to the AI models.
 
 HMC's AI usage shows no call of this app while the agent reads. Another app that holds the same file,
-such as HMArchivist, reads it on its own account.
+such as HMArchive, reads it on its own account.
 
 ## Backup and restore
 
