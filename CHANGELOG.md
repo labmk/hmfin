@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 1 and 0 are in the `the archive` repo.
 
+## Documentation (2.40.2)
+
+- Summarize how HMFin validates records and move API and parser details to the developer guide.
+
 ## Documentation (2.40.1)
 
 - Check how statement validation, manual review and tax preparation work.
