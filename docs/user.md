@@ -143,21 +143,20 @@ says how many bookings it holds and their sum. What counts as in, out and a grou
 
 ## Work with investments
 
-1. Send broker documents: trade confirmations, dividend notices, depot statements. They are read
-   into trades and holdings.
-2. Press **Fetch exchange prices** to get the last Xetra or Frankfurt trade now. It also runs a few
-   times a day. Type a price for anything not traded there.
-3. Open Invest. On top are the chips and what each account is worth over that time. A chip leaves
-   its account out of the whole page; at first all are pressed. Depot values use the latest prices
-   on record at each month-end and at the end of the range. With no newer price, a value can stay
-   flat until an updated price becomes available.
-4. Then read the shares held and those not yours yet. The rest is in folds: **Shares** with value,
-   cost and exchange prices, each depot statement with its start, in, out and end, the figures per
-   year, and the trades.
+1. Upload trade confirmations, dividend notices and portfolio statements. HMFin extracts trades and holdings.
+2. Select **Fetch exchange prices** for the latest Xetra or Frankfurt trades. HMFin also updates
+   prices several times a day. Enter prices manually for securities traded elsewhere.
+3. Open **Invest**. All investment accounts are selected by default, including savings and
+   company pensions. Select an account at the top to exclude it from the page.
+4. Review holdings and unvested shares. Expand **Shares** for costs and prices, or open a
+   statement to compare its opening value, deposits, withdrawals and closing value.
 
-Figures per year are average cost, realised gains, dividends, interest and tax withheld, and the
-value at the latest price. A depot statement the trades do not explain needs a look. The accounts
-set as investment are depots, savings and company pensions alike.
+HMFin uses the latest available price at each month-end and at the end of the selected period.
+The chart can stay flat until a new price arrives. Review any statement that doesn’t reconcile
+with your trades.
+
+Annual figures include average cost, realised gains, dividends, interest, tax withheld and
+the value of your holdings at the latest price.
 
 ## Add an employee share plan
 
