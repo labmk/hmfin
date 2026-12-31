@@ -152,7 +152,7 @@ def test_a_second_install_is_its_own_app(tmp_path, monkeypatch):
 
 def test_the_document_declares_settings_and_no_admin_routes_but_backup(client):
     d = client.get("/.well-known/hm-app.json").json()
-    assert d["contract"] == "2.33" and d["managed_by"] == "hmc"
+    assert d["contract"] == "2.36" and d["managed_by"] == "hmc"
     assert d["profile"] == ["birth_date"]
     assert d["admin"] == {"backup": "api/admin/hmc/backup"}
     assert [s["key"] for s in d["settings"]] == ["remind_days", "gap_days", "jurisdiction", "read_by", "ai_text", "ai_vision"]

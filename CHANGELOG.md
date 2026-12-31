@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 1 and 0 are in the `the archive` repo.
 
+## Native forms (2.40.3)
+
+- Show document upload labels and built-in category names in the household language.
+
 ## Documentation (2.40.2)
 
 - Summarize how HMFin validates records and move API and parser details to the developer guide.

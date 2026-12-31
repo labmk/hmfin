@@ -25,7 +25,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from . import budget, errors, reader, series, settings, store
+from . import budget, errors, i18n, reader, series, settings, store
 from .jurisdictions import get as plugin_of
 
 PATH, PAGE = "api/hm/months", 24
@@ -57,6 +57,22 @@ def doc(conn: sqlite3.Connection) -> dict:
         "fields": fields, "layouts": ["list"]}, _txn_entity(conn), _document_entity(), _watch_entity()]}
 
 
+def _labels(key: str) -> dict[str, str]:
+    return {language: table[key] for language, table in i18n.tables().items() if key in table}
+
+
+def _category_input(conn: sqlite3.Connection) -> dict:
+    by_name = categories(conn)
+    labels = _labels("fact.category")
+    choice_labels = {}
+    for name, slug in by_name.items():
+        names = _labels(f"cat.{slug}")
+        if names.get("en") == name:
+            choice_labels[name] = names
+    return {"key": "category", "type": "enum", "label": labels["en"], "labels": labels,
+            "choices": list(by_name), "choices_texts": choice_labels}
+
+
 def _txn_entity(conn: sqlite3.Connection) -> dict:
     groups = [g for g, _ in plugin_of(settings.value(settings.JURISDICTION)).GROUPS]
     return {
@@ -78,8 +94,7 @@ def _txn_entity(conn: sqlite3.Connection) -> dict:
         # The names, not the slugs: the client prefills the form from the item's `category`.
         "actions": [{"id": "category", "method": "PATCH", "path": "api/hm/items/txn/{id}",
                      "label": {"en": "Change category", "de": "Kategorie ändern", "ru": "Сменить категорию"},
-                     "form": [{"key": "category", "type": "enum", "label": "Category",
-                               "choices": list(categories(conn))}]}]}
+                     "form": [_category_input(conn)]}]}
 
 
 def categories(conn: sqlite3.Connection) -> dict[str, str]:
@@ -91,6 +106,7 @@ def categories(conn: sqlite3.Connection) -> dict[str, str]:
 
 
 def _document_entity() -> dict:
+    file_labels = _labels("fact.file")
     return {
         "kind": "document", "title": {"en": "Documents", "de": "Dokumente", "ru": "Документы"}, "icon": "document",
         "list": {"path": DOCUMENTS, "page": "cursor", "filters": [{"key": "state"}, {"key": "type"}]},
@@ -114,8 +130,8 @@ def _document_entity() -> dict:
         "actions": [
             {"id": "new", "method": "POST", "path": "api/hm/items/document",
              "label": {"en": "New document", "de": "Neues Dokument", "ru": "Новый документ"},
-             "form": [{"key": "file", "type": "file", "label": "File", "accepts": list(reader.ACCEPTS),
-                       "max_bytes": reader.MAX_BYTES}]},
+             "form": [{"key": "file", "type": "file", "label": file_labels["en"], "labels": file_labels,
+                       "accepts": list(reader.ACCEPTS), "max_bytes": reader.MAX_BYTES}]},
             {"id": "delete", "method": "DELETE", "path": "api/hm/items/document/{id}", "label": DELETE}]}
 
 

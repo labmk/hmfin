@@ -1,6 +1,6 @@
 # hm-app contract v2 — the text spec
 
-The contract between a product and its governor, HMC. Language-neutral on purpose: hmobile's Swift
+The contract between a product and its governor, HMC. Language-neutral: hmobile's Swift
 SDK is built from this file, not from the Python, so this file is the record and the tools follow
 it. Design and reasons: `blocks/governance.md` and `HMC/docs/solution.md` §4-§7.
 
@@ -18,6 +18,23 @@ Tools: `tools/contract-check`, `tools/mount-check`, `tools/mock-hmc` (reference 
 `tools/sdk-cases` (checks the cases and runs them through a reference client, §14).
 
 ## 0. Versioning, and pinning (2.0)
+
+**2.36** adds **`labels`**, **`helps`** and **`choices_texts`** to an action form's input (§13),
+in the views document only. The client shows the household language, then English, then the
+plain string or enum value when the map entry is absent. For: a German household reads the
+form fields in German as well as its title. Additive: an older client ignores the keys and
+continues to show the plain labels.
+
+**2.35** adds **push** (§4 *Push*): a signed-in phone registers its push token, and HMC sends it each
+new Attention item. For: an item raised while the app was closed was seen only in the household's chat
+or at the next opening. Additive: a client that never registers is unchanged; an HMC on 2.34 answers
+the routes 404.
+
+**2.34** adds the person's **`style`** to Account (§4): `sketchy` or `brushy`, the way app icons are
+drawn, set with `PATCH account`. `GET apps` answers each app's `icon` in that style, so the path may be
+absolute on HMC's origin for any app, no longer only a catalogue one. For: one choice per person that
+every client follows, with the drawings kept in one place. Additive: a client that resolves `icon` as
+1.58 says shows the right drawing without reading `style`.
 
 **2.33** adds **handing a document in** (§11 `readings`, `hand`): an agent gives the app a new file and
 gets it back taken, in one write. For: a person gives an agent the files, and a file uploaded first
@@ -538,7 +555,7 @@ payload, and an app without `storage` is still valid; HMC deploys only apps that
 snapshot and then zerobyte (§8).
 
 **1.4** defines the `hm.deploy` image label (§9): the app's half of a deploy manifest, so HMC can
-deploy one of our apps on a host that has no hm repo. Additive: it is a property of the image, not
+deploy an app on a host that has no hm repo. Additive: it is a property of the image, not
 of the served document; an image without it is still a valid app, HMC only cannot offer it on its
 first-setup apps page.
 
@@ -747,6 +764,9 @@ Served at `<base>/.well-known/hm-app.json`, `Content-Type: application/json`, **
 - `managed_by` is always `hmc`, from the app's `<PREFIX>_MANAGED_BY` (§9). An app started without it
   refuses to start: an app runs only under HMC.
 - `sso.accepts: "hm-access/1"` declares the app verifies §3 tokens.
+- `name` is what people read, at most nine characters for a product (`../design/maui.md`, "A name has
+  at most nine characters"); an install's own display name (§9) may be longer and is never the title
+  of a phone's bar. `app` is the id: it stays when the name changes.
 - `icon` is optional in the schema, but **HMC's app list has nothing else to draw**: omit it and the
   app shows with no icon. A content-hashed file is no reason to omit it; the document is served
   live, so name the current hash.
@@ -893,7 +913,7 @@ JSON in and out. The reference is `tools/mock-hmc`; real HMC must answer the sam
 | `POST refresh` | cookie `hm_refresh`, or `{"refresh_token"}` | 200 as login; 401. **Rotates**: the old refresh token is dead after one use |
 | `POST logout` | cookie or `{"refresh_token"}` | 204, both cookies cleared |
 | `GET me` | token | 200 `{sub, exp}`; 401 |
-| `GET apps` | token | 200 `{apps:[{app,name,version,base_path,icon,health,badge,default}], contract, home, hmc, upload}`, only apps the person may see; `contract` (1.11) the minor this HMC speaks, `"MAJOR.MINOR"`; `hmc` (1.57) HMC's own `VERSION`, `x.yy.z`; `version` (1.57) for a catalogue app that declares none is the image tag HMC installed, else empty; `icon` a path under `base_path`, or (1.58) for a catalogue app whose entry names a picture, an absolute path on HMC's origin, `/_hmc/static/<name>.<hash>.svg`, served without a cookie and `immutable`, else null; `badge` (1.51) true when the app declares §11 `badge`; in the person's Home order, `default` and `home` (1.52, below); `upload` (1.59) `{max_bytes, hmc_max_bytes, via_edge, parts, parts_above}` (`parts_above` 1.60), see **Uploads in parts** below; `scan` (1.64) `{label, hint?}` the app's §11 `ingest.scan`, only on an app the person may upload to, else absent; `product` (2.23) the product the app is an install of, equal to `app` for the product's own install, and `name` that install's display name: a client groups a product's installs and shows each by its `name`; 401 |
+| `GET apps` | token | 200 `{apps:[{app,name,version,base_path,icon,health,badge,default}], contract, home, hmc, upload}`, only apps the person may see; `contract` (1.11) the minor this HMC speaks, `"MAJOR.MINOR"`; `hmc` (1.57) HMC's own `VERSION`, `x.yy.z`; `version` (1.57) for a catalogue app that declares none is the image tag HMC installed, else empty; `icon` a path under `base_path`, or an absolute path on HMC's origin, `/_hmc/static/<name>.<hash>.svg`, served without a cookie and `immutable`, for a catalogue app whose entry names a picture (1.58) and for every app HMC has a drawing of in the person's `style` (2.34), else null; `badge` (1.51) true when the app declares §11 `badge`; in the person's Home order, `default` and `home` (1.52, below); `upload` (1.59) `{max_bytes, hmc_max_bytes, via_edge, parts, parts_above}` (`parts_above` 1.60), see **Uploads in parts** below; `scan` (1.64) `{label, hint?}` the app's §11 `ingest.scan`, only on an app the person may upload to, else absent; `product` (2.23) the product the app is an install of, equal to `app` for the product's own install, and `name` that install's display name: a client groups a product's installs and shows each by its `name`; 401 |
 | `PUT home` (1.52) | `{order?, default?}` | **200** Home; **400** a bad `order`, or a `default` that is not one of the person's `apps`; 401 |
 | `GET keys` | none | 200 JWKS |
 | `GET resolve?uri=hm://…` (1.8) | token | 200 `{uri, label, url, kind, app}`, `url` absolute from the origin; 404 unknown, gone, or not the person's to see; 401 |
@@ -1204,14 +1224,19 @@ logic, so what one allows the other allows. Conventions, for every route below:
 | Call | Request | Response |
 |---|---|---|
 | `GET account` | | **200** Account |
-| `PATCH account` | `{"email"}` (`""` clears it), `{"profile": {field: value}}` (2.3; `null` clears a field, a field left out is unchanged) | **200** Account; **400** an unknown field or a value the table below refuses, nothing written |
+| `PATCH account` | `{"email"}` (`""` clears it), `{"profile": {field: value}}` (2.3; `null` clears a field, a field left out is unchanged), `{"style"}` (2.34) | **200** Account; **400** an unknown field or a value the table below refuses, nothing written |
 | `POST account/passphrase` | `{"current", "new"}` | **200** the `login` body: changing it ends every session, so the caller gets a new pair and keeps signing in; **400** wrong current or a weak new one |
 
-Account: `{handle, display, email, is_admin, language, profile}`, `email` `""` when unset. The display name
+Account: `{handle, display, email, is_admin, language, profile, style}`, `email` `""` when unset. The display name
 is an admin's to change (People); there is no per-person language, the household's is a setting.
 **`language`** is that household language, a two-letter code, `""` while unset,
 read-only here: the language a client picks §13 labels in. For: `settings/config` is *admin*,
 so a person who is not an admin could not read it.
+
+**`style`** (2.34) is how app icons are drawn for this person: `sketchy` (ink lines, one colour) or
+`brushy` (brushstrokes, several colours); `sketchy` until they choose. Another value is a **400**. After
+a change a client reads `GET apps` again: the `icon` paths are the new drawings. A client that meets a
+style it does not know shows the word and changes nothing else.
 
 **Profile** (2.3): `{full_name, birth_date, retirement_age, pension_estimate, tax_class}`, each
 `null` while unset. Facts about the person, kept by HMC so they are asked once (§0 2.3):
@@ -1323,6 +1348,46 @@ another person signs in. Each new snapshot replaces the last one whole: an app m
 no badge any more, which is how a removed app and revoked access reach the tile. Refusing the OS
 badge permission leaves the tiles counting. A client never adds Attention and an app's items
 itself.
+
+**Push** (2.35), any signed-in person, about their own installations: a phone is told about a new
+Attention item while the app is closed.
+
+| Call | Request | Response |
+|---|---|---|
+| `GET push` | | **200** `{platforms, installations: [Installation]}`, the person's |
+| `PUT push/<id>` | `{platform, token, environment, name}` | **200** Installation; **400** `{error}`, nothing kept; **409** HMC holds no credential for that platform |
+| `DELETE push/<id>` | | **204**, also when the person has no such installation |
+
+Installation: `{id, platform, environment, name, kinds, updated}`. The token is never answered,
+logged or audited.
+
+- `<id>` is a lower-case UUID the client makes once per installation. `platform` is `apns`; another
+  is a **400** until a later minor adds it. `token` is the platform's, for `apns` 64 to 200 hex
+  digits. `environment` is `production` or `development`, the one the build is signed for. `name` is
+  1 to 40 characters.
+- **`platforms`** lists what this HMC can send to now: empty until an administrator has stored the
+  credential.
+- **`kinds`** is what this person is sent: `["attention"]` for an administrator, `[]` for anyone
+  else, decided again at every send. A client ignores a kind it does not know.
+- **One token, one person.** Registering an id or a token moves it here from whoever held it.
+  Disabling or removing the person, or a change of their passphrase, removes their installations, and
+  so do 60 days without a `PUT`.
+- **When.** HMC sends an Attention item within 30 seconds of deriving it, once per occurrence, and
+  again when it rises to `red`. An acknowledged item is not sent, nor one that opened before the
+  installation was first registered. The household's quiet hours and hourly limit for notifications
+  apply; an item still open when the quiet hours end is sent then. What was sent is recorded apart
+  from any other channel's. For: one channel failing must not silence the other.
+- **The message** has the item's `subject` as title, and its `status` and `reason` as body. Beside
+  the platform's own fields it carries `hm`: `{"kind": "attention", "key": "<item key>"}`.
+- **A refused token** (APNs 410, or 400 `BadDeviceToken`) removes the installation. Any other
+  failure is tried again at the next pass.
+
+**As a client** (2.35): offer push where `GET apps` answers `contract` 2.35 or later and `platforms`
+names yours. Ask for the OS permission when the person turns push on, not at launch. `PUT` on every
+start, when the platform gives a new token, and after a passphrase change. On sign-out `DELETE`
+first, then unregister with the platform even when that call failed. For: a sign-out without a network
+must end delivery too. Open a tapped message by its `key` after reading `GET attention`, never by an
+address from the message; when the item is gone, show Attention.
 
 **Widgets** (2.22), any signed-in person or a device (below): every card the person's apps offer,
 and HMC's own, for one surface.
@@ -1547,14 +1612,20 @@ Event: `{v, id, ts, actor, actor_kind, action, target, result, op, args_hash, sr
 audit schema (`HMC/docs/audit.md`); a client shows what it knows and ignores the rest. `actor`
 and `result` match exactly, `action` and `target` by prefix.
 
-**Menu** (1.21): the administration menu as data, so a native client folds every
-section natively and never opens a web form where a declaration exists.
+**Menu** (1.21): the administration menu as data. HMC's own settings search and other tools read it.
 
-**On hold for native clients**: People, Apps, Settings and System show
-HMC's web pages in a native client too, until the menu's shape settles. For: every menu rework
-otherwise has to be rebuilt in the phone, for pages a person opens rarely. HMC keeps serving `GET
-menu` and the routes it names as the menu changes. Native stays: the bar's search, upload, account and the app's own
-settings.
+**Web only in phone apps**: People, Apps, Settings, System, the App Store
+and every app's settings show HMC's web pages in a native client, signed in. A native client draws
+none of it from this menu. For: a native copy drifts from the page it copies, and every change is
+made twice. Native stays: the bar's search, upload, account, Attention and an app's own add, edit
+and share forms. A native client's settings search reads `GET /_hmc/search/index` and opens the
+entry's page at its field.
+
+**`GET /_hmc/search/index`** (administrators; beside `/_hmc/api/`, with the same session or token):
+**200** `{entries: [{label, path, href, hint?}]}`, never cached: every settings page and field by
+name, never a value. `label`, `path` (the pages above it, as words) and `hint` are in the caller's
+language; `href` is an address on this HMC, with `#hmc-find=<label>` where the entry is a field on the page. **401**
+without a session, **404** for anyone else.
 
 | Call | Request | Response |
 |---|---|---|
@@ -1751,7 +1822,7 @@ product (`apps/store/<product>`, loading `menu/catalogue/<product>`). A product'
 no `why`), `install` (form, `POST ops/catalogue/<product>/install`): an `enum` per app keyed by
 the app's name, `choices` its Version `tags`, `default` the newest, and `restore` (`bool`) when
 an opened copy holds its data. A product's nodes load one at a time because listing versions
-asks its registry. There is no uninstall node here, deliberately: uninstall is an app's
+asks its registry. There is no uninstall node here: uninstall is an app's
 Redeploy.
 
 | Call | Request | Response |
@@ -2179,7 +2250,7 @@ app the person may open and their level in it. **HMC edits** a person's access, 
 what the token says on every request and keeps no account table, no copy of the level and no local
 login. HMC is never on the request path.
 
-- **A stranger gets 401, a person with no entry for the app 403.** No entry means no grant, so no
+- **An external user gets 401, a person with no entry for the app 403.** No entry means no grant, so no
   app: the app never creates an account for a valid token.
 - **Admin or member** is the `apps` level: `admin` may use the app's administrative routes
   (`admin.backup` also takes the governor's token, §8; `admin.reset` does not, §15), `user` the
@@ -2273,7 +2344,7 @@ refuses an unauthenticated `admin.backup`, and with `--token` validates the `GET
 
 ## 9. The deploy label, `hm.deploy` (1.4)
 
-HMC's first setup offers our own apps on a new host. That host has no hm repository, so the
+HMC's first setup offers the HM apps on a new host. That host has no hm repository, so the
 **image** must say how it is run. Each app keeps **`hm-deploy.json`** at its repo root; the build
 puts it, on one line, in the OCI label **`hm.deploy`**, and CI runs `tools/deploy-check` on the file
 before building. HMC pulls the chosen tag into the apps user's store, reads the label with
@@ -3108,7 +3179,7 @@ UTF-8 JSON, at most 64 KiB, served by the source's `file` and copied as any rout
 
 ### Checking it
 
-`contract-check` probes every declared routing route: each refuses a stranger with 401; with
+`contract-check` probes every declared routing route: each refuses an external user with 401; with
 `--token` (a person's token) `search` answers a schema-valid body and refuses an empty `q`,
 `resolve` answers 404 for a uri that does not exist and 200 for each row `search` returned,
 `ingest` refuses a JSON body with 415, and `events`, `classify`, `file` and `people` refuse the person with 403.
@@ -3172,7 +3243,7 @@ which is the gate working.
 
 What an app's content looks like to a generic client, so a native client draws a list,
 a detail and an edit form of any app without code for that app. Declared as a rel path,
-`"views": "api/v1/views"`; `GET` it with the person's `hm-access/1` token (401 to a stranger).
+`"views": "api/v1/views"`; `GET` it with the person's `hm-access/1` token (401 to an external user).
 The answer is **`hm-views/1`** (`contract/hm-views.schema.json`), the same for every person:
 
 ```json
@@ -3385,6 +3456,13 @@ The answer is **`hm-views/1`** (`contract/hm-views.schema.json`), the same for e
   `{error, stage}`, `stage` the refused stage's id. Every refusal writes nothing and leaves every named stage unattached, so the
   draft and its files stay with the client. A success attaches all of them in the same write
   as the action; the item then lists them as `file` fields and §16 Resources.
+  **An input may name itself in every language** (2.36). For example,
+  `"labels": {"en": "Name", "de": "Name", "ru": "Имя"}`, and `helps` in the same shape.
+  The plain `label` stays required and `help` stays optional. If a map is present,
+  its `en` must equal the corresponding plain string. An enum may also declare
+  `choices_texts`, a map from values in `choices` to localized texts, each with `en`.
+  Untranslated choices display their value. The same document can be cached across
+  language changes. The action still sends the original field keys and enum values.
   **An action of another method without a form** runs when the person picks it,
   with `{}` as its body (and `ids` for a `many` one): no sheet, since a form with no fields
   has nothing to save. For: an empty sheet whose Save never enables is a dead end. The client prefills a form key from the item field of the same key.
