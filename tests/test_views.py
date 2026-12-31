@@ -24,6 +24,25 @@ def test_the_views_declare_months_and_bookings_listed_and_resolvable(client):
     assert client.get("/api/hm/resolve?uri=hm://hmfin/month/2026-13", headers=H).status_code == 404
 
 
+def test_native_forms_localize_builtin_categories_without_changing_values(client):
+    from hmcontract import views_errors
+
+    client.conn.execute("INSERT INTO category (slug, name, source) VALUES (?, ?, 'household')",
+                        ("household.club", "Fictional club",))
+    declaration = client.get("/.well-known/hm-app.json").json()
+    response = client.get("/api/hm/views", headers=H).json()
+    assert views_errors(response, declaration) == []
+    forms = {(entity["kind"], action["id"]): action["form"][0]
+             for entity in response["entities"] for action in entity.get("actions", []) if "form" in action}
+    category = forms["txn", "category"]
+    assert category["labels"] == {"en": category["label"], "de": "Kategorie", "ru": "Категория"}
+    assert "Groceries" in category["choices"] and "Lebensmittel" not in category["choices"]
+    assert category["choices_texts"]["Groceries"] == {"en": "Groceries", "de": "Lebensmittel", "ru": "Продукты"}
+    assert "Fictional club" in category["choices"] and "Fictional club" not in category["choices_texts"]
+    file = forms["document", "new"]
+    assert file["labels"] == {"en": file["label"], "de": "Datei", "ru": "Файл"}
+
+
 def test_a_month_is_its_totals_and_no_row(client, monkeypatch):
     monkeypatch.setattr(budget, "today", lambda: dt.date(2026, 3, 20))
     _rows(client.conn)

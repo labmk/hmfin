@@ -34,7 +34,7 @@ from .worker import Worker
 
 log = logging.getLogger("hmfin.main")
 VERSION = web.VERSION   # read once, in web.py: About and the contract state the same number
-CONTRACT = "2.33"
+CONTRACT = "2.36"
 ACCEPTS = reader.ACCEPTS
 HINTS = sorted(proposal.HINTS)
 MAX_BYTES = reader.MAX_BYTES

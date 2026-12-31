@@ -69,6 +69,7 @@ this repository, run `python3 ../hmkit/tools/readme_shot.py docs/fixtures/readme
 - `views` also serves `document` (`api/hm/documents`, filters `state` and `type`, the original as a
   `file` while it is held) and `watch` (`api/hm/watch`). Actions, under `api/hm/items`: New
   document, Change category on a booking (by the category's name), Delete on a document or a note.
+  Native forms translate built-in category labels, while requests keep the stored names.
   The document title and Papers use the same statement label with the linked account or known sender.
 - `sync` carries every entity of `views`; see [the carried copy](architecture.md#the-carried-copy).
 
