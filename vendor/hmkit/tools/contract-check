@@ -45,6 +45,7 @@ def main(a):
     rep = hc.Report("contract-check")
     doc = hc.contract(a[0], rep, base)
     if doc:
+        hc.product_name(doc, rep)
         hc.backup(a[0], doc, rep, token, gov)
         hc.reset(a[0], doc, rep, token)
         hc.benchmark(a[0], doc, rep, token, run)

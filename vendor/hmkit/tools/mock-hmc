@@ -16,6 +16,7 @@ process, users and key compiled in, no persistence.
   PUT  /_hmc/api/home           the person's Home order and default app (1.52)
   GET  /_hmc/api/location       the household's home (1.35): a synthetic point, city precision
   GET  /_hmc/api/badges         per tile and in all, Attention and the demo's badge counted once (1.51, §4)
+  GET  /_hmc/api/push           the person's push installations; PUT, DELETE push/<id> (2.35, §4). Nothing is sent
   GET  /_hmc/api/widgets        HMC's own badges card and an invented room card, per surface (2.22, §4)
   GET  /_hmc/api/wallpaper/sources  no source in the mock; GET wallpaper answers 404 (2.22, §4)
   /demo/...                     a mounted app that passes contract-check and mount-check
@@ -74,7 +75,8 @@ then; without the flag every /_mock/ path is a 404, so no test fault can reach a
                            "fail": {"method", "path", "status", "times"}, "stuck_cursor": true,
                            "attention_actions": true,
                            "attention_kinds": true, "into_only": true, "scan": true, "expire_stages": true,
-                           "badge": {}, "badge_fail": true, "attention_badge": true, "attention_resolve": []}  -> 204
+                           "badge": {}, "badge_fail": true, "attention_badge": true, "attention_resolve": [],
+                           "push": ["apns"]}  -> 204
                           stuck_cursor: receipts, ingest/sources, audit/events and the demo's view
                           lists answer the same `next` forever
                           attention_actions: Attention gains an item per update.action
@@ -85,6 +87,7 @@ then; without the flag every /_mock/ path is a 404, so no test fault can reach a
                           attention_badge: Attention gains an item about alice's badge item a2, and
                           a second copy of health:demo (1.51: each counted once)
                           attention_resolve: [key] those Attention items clear
+                          push: [platform] HMC holds a credential for these (2.35); none at the start
                           hmc_contract: "<major>.<minor>" what GET apps answers: "1.71" is an HMC of the old major,
                           which a 2.x client refuses (spec.md §0)
                           scan: the demo takes PDFs and declares ingest.scan (1.64), so GET apps
@@ -154,7 +157,7 @@ DEMO_CONTRACT = {
              "offline": [{"id": "originals", "label": {"en": "Originals"}, "default": {"days": None, "bytes": 5 * 10**9}, "mode_default": "cache"}]},
     "bots": [{"id": "telegram", "settings": ["telegram_token", "telegram_enabled"]}],
     "storage": {"data": "/data", "config": "/config", "snapshots": "/data/backups"},
-    "ai": {"purposes": ["text.extract", "embed.image"], "benchmark": ["embed.image"]},
+    "ai": {"purposes": ["text.extract", "embed.image"], "benchmark": ["embed.image"], "reads": "documents"},
     "observability": {"metrics": "metrics", "dashboard": "observability/dashboard.json",
                       "series": [{"name": "demo_notes", "meaning": "notes kept"},
                                  {"name": "demo_login_failed_total", "meaning": "failed sign-ins since start"}]},
@@ -225,6 +228,36 @@ DEMO_COLLECTION_FORM = [{"key": "title", "type": "string", "label": "Title"},
                         {"key": "items", "type": "items", "of": "photo", "label": "Photos"},
                         {"key": "chapters", "type": "lines", "label": "Chapters",
                          "help": "One per line, '<position>: <name>', the position of its first photo"}]
+# HMTrip's journey form, exercised offline against the demo trip. Mode presents the
+# travel codes as choices so a client can prove it submits the code, not the translation.
+JOURNEY_CHOICES = {
+    "train": {"en": "Train", "de": "Zug"},
+    "flight": {"en": "Flight", "de": "Flug"},
+    "bus": {"en": "Bus", "de": "Bus"},
+    "ferry": {"en": "Ferry", "de": "Fähre"},
+    "car": {"en": "Car", "de": "Auto"},
+}
+JOURNEY_FORM = [
+    {"key": "mode", "type": "enum", "label": "Mode",
+     "labels": {"en": "Mode", "de": "Verkehrsart"},
+     "help": "Choose how you travel",
+     "helps": {"en": "Choose how you travel", "de": "Wählen Sie Ihr Verkehrsmittel"},
+     "choices": list(JOURNEY_CHOICES), "choices_texts": JOURNEY_CHOICES},
+    *[{"key": key, "type": kind, "label": en, "labels": {"en": en, "de": de}}
+      for key, kind, en, de in (
+          ("number", "string", "Number", "Nummer"),
+          ("from", "string", "From", "Von"),
+          ("to", "string", "To", "Nach"),
+          ("starts", "datetime", "Starts", "Beginn"),
+          ("ends", "datetime", "Ends", "Ende"),
+          ("coach", "string", "Coach", "Wagen"),
+          ("confirmation", "string", "Confirmation", "Buchungsnummer"),
+          ("luggage", "string", "Luggage", "Gepäck"),
+          ("price", "string", "Price", "Preis"),
+          ("remark", "string", "Remark", "Bemerkung"),
+      )],
+]
+
 DEMO_VIEWS = {"schema": "hm-views/1",
   "help": {"en": "A demo app.\n\nNotes, photos, trips and places.", "ru": "Демо.\n\nЗаметки и фото."},
   "theme": {"scheme": "light", "accent": "#3366cc"},
@@ -240,7 +273,9 @@ DEMO_VIEWS = {"schema": "hm-views/1",
      "layouts": ["list", "custom:demo.board"],
      "actions": [{"id": "edit", "label": {"en": "Edit", "ru": "Изменить"}, "method": "PATCH",
                   "path": "api/v1/notes/{id}",
-                  "form": [{"key": "label", "type": "string", "label": "Label"},
+                  "form": [{"key": "label", "type": "string", "label": "Label",
+                            "labels": {"en": "Label", "de": "Titel", "ru": "Название"},
+                            "help": "A short name", "helps": {"en": "A short name", "de": "Ein kurzer Name"}},
                            {"key": "shared", "type": "bool", "label": "Shared"}]},
                  {"id": "suggest", "label": {"en": "Suggest label"}, "method": "PATCH",
                   "path": "api/v1/notes/{id}", "prepare": "api/v1/notes/{id}/suggest",
@@ -292,13 +327,18 @@ DEMO_VIEWS = {"schema": "hm-views/1",
                 {"key": "start", "type": "date", "role": "date"},
                 {"key": "end", "type": "date"},
                 {"key": "places", "type": "ref", "of": "place", "many": True},
-                {"key": "link", "type": "uri"}],
-     "layouts": ["timeline", "list"]},
+                {"key": "link", "type": "uri"},
+                {"key": "journey_mode", "type": "enum", "choices": list(JOURNEY_CHOICES),
+                 "label": {"en": "Latest journey", "de": "Letzte Fahrt"}}],
+     "layouts": ["timeline", "list"],
+     "actions": [{"id": "book-transport", "label": {"en": "Add a journey", "de": "Fahrt hinzufügen"},
+                  "method": "POST", "path": "api/v1/trips/{id}/records/transport", "form": JOURNEY_FORM}]},
     {"kind": "place", "title": {"en": "Places"}, "icon": "place",
      "list": {"path": "api/v1/places", "page": "none"}, "detail": {"path": "api/v1/places/{id}"},
      "fields": [{"key": "name", "type": "text", "role": "title"},
                 {"key": "at", "type": "geo", "role": "geo"},
-                {"key": "kind", "type": "enum", "role": "subtitle", "choices": ["city", "sight"]}],
+                {"key": "kind", "type": "enum", "role": "subtitle", "choices": ["city", "sight"]},
+                {"key": "entry", "type": "enum", "choices": ["free", "ticket", "unknown"]}],
      "layouts": ["map", "list"],
      # 1.61 `map`: every placed item in one answer, revalidated by ETag
      "map": {"path": "api/v1/places-map"},
@@ -307,7 +347,11 @@ DEMO_VIEWS = {"schema": "hm-views/1",
                   "when": {"kind": ["city"]}, "form": [{"key": "name", "type": "string", "label": "Name"}]},
                  {"id": "edit-sight", "label": {"en": "Edit sight"}, "method": "PATCH", "path": "api/v1/places/{id}/sight",
                   "when": {"kind": ["sight"]}, "form": [{"key": "name", "type": "string", "label": "Name"},
-                                                        {"key": "open", "type": "bool", "label": "Open to visitors"}]}]},
+                                                        {"key": "open", "type": "bool", "label": "Open to visitors"},
+                                                        {"key": "entry", "type": "enum", "label": "Entry",
+                                                         "choices": ["free", "ticket", "unknown"],
+                                                         "choices_texts": {"free": {"en": "Free", "de": "Kostenlos"},
+                                                                           "ticket": {"en": "Ticket"}}}]}]},
     # 1.33: the albums filter's choices are these items, carried like any kind (its own list path: the choices answer {items} alone)
     {"kind": "album", "title": {"en": "Albums"}, "icon": "photo",
      "list": {"path": "api/v1/album-items", "page": "none"}, "detail": {"path": "api/v1/album-items/{id}"},
@@ -695,6 +739,20 @@ def demo_detail(kind, iid, sub):
     if row and kind == "photo": row = {**row, "clip": None, "attachment": DEMO_ATTACHMENT}   # detail only; no demo clip is served
     return (200, row) if row else (404, {"error": "no such item"})
 
+def demo_book_journey(iid, sub, body):
+    status, trip = demo_detail("trip", iid, sub)
+    if status != 200: return status, trip
+    if not isinstance(body, dict) or set(body) - {field["key"] for field in JOURNEY_FORM}:
+        return 400, {"error": "expected journey form fields"}
+    if any(not isinstance(value, str) for value in body.values()):
+        return 400, {"error": "journey fields must be strings"}
+    if body.get("mode") not in JOURNEY_CHOICES:
+        return 400, {"error": "mode: expected a travel code"}
+    # The fixture echoes the last choice on the trip for a portable wire assertion.
+    trip["journey_mode"] = body["mode"]
+    sync_bump(f"hm://demo/trip/{iid}")
+    return 200, trip
+
 def demo_place_patch(iid, kind, b):
     """1.28: the place edit for one kind. Another kind's item is 400 and nothing changes: `when`
     only decides what a client offers, the app still checks."""
@@ -703,6 +761,9 @@ def demo_place_patch(iid, kind, b):
     if row["kind"] != kind: return 400, {"error": f"this place is a {row['kind']}, not a {kind}"}
     name = b.get("name", row["name"])
     if not isinstance(name, str) or not name.strip(): return 400, {"error": "name: a non-empty string"}
+    if kind == "sight" and "entry" in b:
+        if b["entry"] not in ("free", "ticket", "unknown"): return 400, {"error": "entry: not a choice"}
+        row["entry"] = b["entry"]
     row["name"] = name.strip()
     sync_bump(f"hm://demo/place/{iid}")
     return 200, row
@@ -909,7 +970,7 @@ def demo_take(data, ftype, name, hint, sha, sub, into=None, taken=None, meta=Non
 # sends to the first app that accepts the type, as HMC does when nothing else picks.
 HMC_SPOOL = {}       # spool id -> {owner, filename, mime, data, sha256, source}
 HMC_RECEIPTS = []    # newest last; ids are positions + 1, never reused
-HMC_CONTRACT = "2.33"   # the contract this mock HMC speaks, `GET apps` `contract` (§4)
+HMC_CONTRACT = "2.37"   # the contract this mock HMC speaks, `GET apps` `contract` (§4)
 MOCK_HMC_VERSION = "0.00.1"   # 1.57 `GET apps` `hmc`: a synthetic HMC version
 # spec.md §6 Location (1.35): a made-up point at city precision, for an app's own tests.
 MOCK_HOME = {"precision": "city", "lat": 50.0, "lon": 10.0, "radius_m": 8000,
@@ -1574,11 +1635,14 @@ def profile_patch(sub, b, allowed=PROFILE_FIELDS):
     return 200, profile_of(sub, allowed)
 
 
+HMC_STYLE = {}   # 2.34: handle -> "sketchy" | "brushy"; the demo app has one drawing, so `icon` never moves
+
 def hmc_account(sub):
     p = HMC_PEOPLE.get(sub) or {"handle": sub, "display": sub, "email": "", "is_admin": False}
     # `language` is the household's (spec §4, 5.35.0): readable by every person, set in settings.
     return {**{k: p[k] for k in ("handle", "display", "email", "is_admin")},
-            "language": HMC_SETTING_VALUES.get("language") or "", "profile": profile_of(sub)}
+            "language": HMC_SETTING_VALUES.get("language") or "", "profile": profile_of(sub),
+            "style": HMC_STYLE.get(sub, "sketchy")}
 
 
 def hmc_is_admin(sub):
@@ -2164,6 +2228,46 @@ def hmc_badges(sub, now=None):
     return {"as_of": iso(now), "complete": complete, "total": total + hmc, "hmc": {"attention": hmc}, "apps": rows}
 
 
+HMC_PUSH = {}            # 2.35: installation id -> {handle, token, platform, environment, name, updated}
+PUSH_PLATFORMS = []      # what a credential is stored for; --test-control push sets it
+PUSH_KEEP = 60 * 86400
+UUID_RE = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+
+def hmc_push_drop(handle):
+    for k in [k for k, v in HMC_PUSH.items() if v["handle"] == handle]: del HMC_PUSH[k]
+
+
+def hmc_push(method, iid, sub, b):
+    """GET push, PUT and DELETE push/<id> (2.35, spec.md §4 Push). The token never leaves."""
+    now = time.time()
+    for k in [k for k, v in HMC_PUSH.items() if now - v["updated"] > PUSH_KEEP]: del HMC_PUSH[k]
+    kinds = ["attention"] if hmc_is_admin(sub) else []
+    shown = lambda k: {"id": k, **{f: HMC_PUSH[k][f] for f in ("platform", "environment", "name")},
+                       "kinds": kinds, "updated": iso(HMC_PUSH[k]["updated"])}
+    if not iid:
+        if method != "GET": return 405, {"error": "method not allowed"}
+        return 200, {"platforms": list(PUSH_PLATFORMS),
+                     "installations": [shown(k) for k in sorted(HMC_PUSH) if HMC_PUSH[k]["handle"] == sub]}
+    if method == "DELETE":
+        if HMC_PUSH.get(iid, {}).get("handle") == sub: del HMC_PUSH[iid]
+        return 204, None
+    if method != "PUT": return 405, {"error": "method not allowed"}
+    if not UUID_RE.fullmatch(iid): return 400, {"error": "id: a lower-case UUID"}
+    if set(b) != {"platform", "token", "environment", "name"} or not all(isinstance(v, str) for v in b.values()):
+        return 400, {"error": "platform, token, environment and name, each a string"}
+    if b["platform"] != "apns": return 400, {"error": "platform: apns"}
+    if b["environment"] not in ("production", "development"): return 400, {"error": "environment: production or development"}
+    if not re.fullmatch(r"[0-9a-fA-F]{64,200}", b["token"]): return 400, {"error": "token: 64 to 200 hex digits"}
+    if not 1 <= len(b["name"].strip()) <= 40: return 400, {"error": "name: 1 to 40 characters"}
+    if b["platform"] not in PUSH_PLATFORMS: return 409, {"error": "HMC holds no credential for apns"}
+    token = b["token"].lower()
+    for k in [k for k, v in HMC_PUSH.items() if v["token"] == token and k != iid]: del HMC_PUSH[k]
+    HMC_PUSH[iid] = {"handle": sub, "token": token, "platform": b["platform"], "environment": b["environment"],
+                     "name": b["name"].strip(), "updated": now}
+    return 200, shown(iid)
+
+
 def hmc_attention():
     # 1.53: a dismissed item is in no list and no count until it returns
     items = sorted((i for i in HMC_ATTENTION if not (i["ack"] or {}).get("dismissed")),
@@ -2221,6 +2325,7 @@ def hmc_person_patch(h, b):
     for k in ("display", "email", "is_admin", "disabled"):
         if k in b: p[k] = b[k].strip() if isinstance(b[k], str) else b[k]
     if not p["display"]: p["display"] = h
+    if p["disabled"]: hmc_push_drop(h)   # 2.35
     return 200, p
 
 
@@ -2793,7 +2898,10 @@ def hmc_store_nodes(prod):
 def hmc_menu(me):
     account = {"id": "account", "title": T("Account"), "kind": "group", "children": [
         {"id": "account/email", "title": T("Email"), "kind": "form", "read": "account",
-         "submit": {"method": "PATCH", "path": "account"}, "form": [{"key": "email", "type": "string", "label": "Email"}]}]}
+         "submit": {"method": "PATCH", "path": "account"}, "form": [{"key": "email", "type": "string", "label": "Email"}]},
+        {"id": "account/style", "title": T("Style"), "kind": "form", "read": "account",
+         "submit": {"method": "PATCH", "path": "account"},
+         "form": [{"key": "style", "type": "enum", "label": "Style", "choices": ["sketchy", "brushy"]}]}]}
     if not hmc_is_admin(me): return {"schema": "hm-menu/1", "sections": [account]}
     app_group = lambda kind, a, name: {"id": f"apps/{kind}/{a}", "title": T(name), "kind": "group", "load": f"menu/apps/{a}"}
     apps = {"id": "apps", "title": T("Apps"), "kind": "group", "children": [
@@ -3369,13 +3477,16 @@ def hmc_person_api(method, p, who, b, raw=b"", q=None):
         if method == "GET": return 200, hmc_account(me)
         if method == "PATCH":
             if not isinstance(b.get("email", ""), str): return 400, {"error": "email: a string"}
+            if "style" in b and b["style"] not in ("sketchy", "brushy"): return 400, {"error": "style: sketchy or brushy"}
             if "profile" in b:
                 st, out = profile_patch(me, b["profile"])
                 if st != 200: return st, out
-            if me in HMC_PEOPLE:
-                st, out = hmc_person_patch(me, {"email": b.get("email", "")})
+            if me in HMC_PEOPLE and "email" in b:
+                st, out = hmc_person_patch(me, {"email": b["email"]})
                 if st != 200: return st, out
+            if "style" in b: HMC_STYLE[me] = b["style"]
             return 200, hmc_account(me)
+    if route == "push" or route.startswith("push/"): return hmc_push(method, route[5:], me, b)
     if route == "account/passphrase" and method == "POST":
         return None   # answered by the handler: it issues a new token pair
     admin_routes = route in ("attention", "attention/ack", "people", "settings/schema", "settings/config") \
@@ -3527,7 +3638,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 b = self.body()
                 extra = set(b) - {"access_ttl", "refuse_issued_access", "revoke_refresh", "fail", "stuck_cursor",
                                  "attention_actions", "attention_kinds", "prune_tombstones", "into_only", "scan", "expire_stages", "expire_task_tokens",
-                                 "badge", "badge_fail", "attention_badge", "attention_resolve", "hmc_contract",
+                                 "badge", "badge_fail", "attention_badge", "attention_resolve", "hmc_contract", "push",
                                  "via_edge", "part_bytes", "expire_uploads", "app_values", "photo_sync", "expire_bin",
                                  "photo_findings", "photo_revert"}
                 if extra: return self.send(400, {"error": f"unknown key(s) {sorted(extra)}"}) or True
@@ -3560,6 +3671,10 @@ class H(http.server.BaseHTTPRequestHandler):
                     if not isinstance(b["badge"], dict) or any(hmcontract.badge_errors({"items": v}) for v in b["badge"].values()):
                         return self.send(400, {"error": "badge: {sub: [id]}"}) or True
                     DEMO_BADGE.update({k: list(v) for k, v in b["badge"].items()})
+                if "push" in b:                                                             # 2.35
+                    if not isinstance(b["push"], list) or any(x != "apns" for x in b["push"]):
+                        return self.send(400, {"error": "push: [\"apns\"] or []"}) or True
+                    PUSH_PLATFORMS[:] = b["push"]
                 if "badge_fail" in b: TEST["badge_fail"] = b["badge_fail"] is True
                 if "hmc_contract" in b:                                                     # another HMC contract
                     if not isinstance(b["hmc_contract"], str) or not re.match(r"^\d+\.\d+$", b["hmc_contract"]):
@@ -3726,7 +3841,7 @@ class H(http.server.BaseHTTPRequestHandler):
         p = self.path.split("?")[0]
         if not p.startswith("/_hmc/api/") or p[len("/_hmc/api/"):].split("/")[0] not in (
                 "account", "attention", "people", "settings", "registry", "links", "ops", "system", "api-tokens",
-                "files", "audit", "menu", "models", "sync-board"):
+                "files", "audit", "menu", "models", "sync-board", "push"):
             return False
         if p.startswith("/_hmc/api/ops/"):
             # Bearer header only, never the cookie (spec §4: an app's script carries the cookie)
@@ -3759,6 +3874,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if USERS.get(who["sub"]) != b.get("current"): self.send(400, {"error": "the current passphrase is wrong"}); return True
             if len(str(b.get("new") or "")) < 12: self.send(400, {"error": "passphrase: at least 12 characters"}); return True
             USERS[who["sub"]] = b["new"]
+            hmc_push_drop(who["sub"])   # 2.35
             for k in [k for k, u in REFRESH.items() if u == who["sub"]]: del REFRESH[k]
             out, ck = self.issue(who["sub"]); self.send(200, out, headers=ck); return True
         if p == "/_hmc/api/sync-board" and method in ("GET", "PUT"):   # 1.66 §4 The sync board
@@ -4004,6 +4120,15 @@ class H(http.server.BaseHTTPRequestHandler):
             if self.content_type() != "application/json":
                 return self.send(415, {"error": "Content-Type must be application/json"})
             return self.sync_write(who, None, lambda b: demo_collection_put(None, b), made="collection")
+        journey = re.fullmatch(r"/demo/api/v1/trips/([^/]+)/records/transport", p)
+        if journey:
+            who = self.identity()
+            if not who: return self.send(401, {"error": "unauthenticated"})
+            if who["sub"] == GOVERNOR_SUB: return self.send(403, {"error": "journeys are the person's"})
+            if self.content_type() != "application/json":
+                return self.send(415, {"error": "Content-Type must be application/json"})
+            iid = journey[1]
+            return self.sync_write(who, f"hm://demo/trip/{iid}", lambda body: demo_book_journey(iid, who["sub"], body))
         if p == "/demo/api/v1/boards/seen":   # 2.30: no body, a repeat is harmless
             who = self.identity()
             if not who: return self.send(401, {"error": "unauthenticated"})

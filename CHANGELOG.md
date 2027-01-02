@@ -2,6 +2,10 @@
 
 One section per release, newest first; majors 1 and 0 are in the `the archive` repo.
 
+## Tested on statements (2.41.0)
+
+- HMFin tells HMC that it reads finance papers, so **Automatic** takes the model that passed the test on statements.
+
 ## Native forms (2.40.3)
 
 - Show document upload labels and built-in category names in the household language.

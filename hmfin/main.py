@@ -34,7 +34,7 @@ from .worker import Worker
 
 log = logging.getLogger("hmfin.main")
 VERSION = web.VERSION   # read once, in web.py: About and the contract state the same number
-CONTRACT = "2.36"
+CONTRACT = "2.37"
 ACCEPTS = reader.ACCEPTS
 HINTS = sorted(proposal.HINTS)
 MAX_BYTES = reader.MAX_BYTES
@@ -258,7 +258,8 @@ def create_app(data_dir: str | Path | None = None, jwks: dict | None = None, aud
             # Contract 2.0+ (hmfin#32; 2.2 adds `place` to menu nodes and settings, hmfin sets none): HMC stores the values and the app pulls them; no admin.schema, .config or .users.
             "settings": settings.items(),
             "admin": {"backup": "api/admin/hmc/backup"},
-            "ai": {"purposes": list(settings.PURPOSES), "gateway": True},
+            "ai": {"purposes": list(settings.PURPOSES), "gateway": True,
+                   "reads": "finance"},     # HMC's Automatic then takes the model tested on statements (2.37)
             "entities": ["document", "txn", "month", "watch"],
             # The household's months as totals and the bookings behind them (hmfin/views.py):
             # HMCrunchy's finance comparison reads the months through HMC's relay, the phone both.
