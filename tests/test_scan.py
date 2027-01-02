@@ -15,7 +15,7 @@ import hmcontract  # noqa: E402
 def test_the_document_declares_a_scan_mount_check_accepts(client):
     doc = client.get("/.well-known/hm-app.json").json()
     assert doc["ingest"]["scan"] == {"label": "Scan to HMFin"}    # no hint: the reader classifies
-    assert doc["contract"] == "2.36" and not hmcontract.routing_doc_errors(doc)
+    assert doc["contract"] == "2.37" and doc["ai"]["reads"] == "finance" and not hmcontract.routing_doc_errors(doc)
 
 
 def test_a_scanned_bill_is_taken_with_its_hint(client):

@@ -1,4 +1,4 @@
-hmkit 7.48.0 @ 3f04fe6 (contract 2.33 vendored; hmfin declares 2.33, is instance-clean (hmfin/mount.py, spec.md §2 rule 8), sends every AI call through HMC's gateway and holds no provider key, spec.md §10; spec.md sha256 343c6371939946bc46e10bb2ec2dce5cdc20eef9fb258e07c78fcdbad8c56567)
+hmkit 7.63.1 @ e078d4f (contract 2.37 vendored; hmfin declares 2.37, is instance-clean (hmfin/mount.py, spec.md §2 rule 8), sends every AI call through HMC's gateway and holds no provider key, spec.md §10; spec.md sha256 ba6c034f3e0e1de39182556653f2758b0fc95c913a65356b3968dc8bf6644e3f)
 
 Pinned, not fetched: hmkit is private and a CI job token reads only this repo.
 Re-copy on purpose, never edit here: contract/*.schema.json, contract/vectors.json, contract/spec.md,

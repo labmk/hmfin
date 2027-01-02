@@ -6,9 +6,10 @@ memory only. Until the first copy arrives every value is its default.
 
 ## Choose the models that read documents
 
-1. In HMC's Models section, choose a model for each purpose HMFin uses. One purpose reads PDFs that
+1. In HMC's Models section, leave each purpose HMFin uses on **Automatic**, the cheapest model that passed a
+   test on bank, card and depot statements, or choose a model. One purpose reads PDFs that
    have a text layer; the other reads scans and pictures.
-2. Use a local model, or OpenAI, Claude or Gemini with the household's key for that provider.
+2. To choose one, use a local model, or OpenAI, Claude or Gemini with the household's key for that provider.
 
 Without a model, documents are stored and their readings are filled in by hand. When a reading
 fails its checks, the next model HMC has for the purpose reads it, until it checks out or there is
